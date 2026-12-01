@@ -1,0 +1,172 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 150)) &&
+             data.schoolName is string && data.schoolName.size() <= 120 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSchoolClass(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+             data.homeroomTeacher is string && data.homeroomTeacher.size() <= 80 &&
+             data.description is string && data.description.size() <= 200 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudent(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.nis is string && data.nis.size() >= 1 && data.nis.size() <= 30 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80 &&
+             data.classId is string && (data.classId == '' || isValidId(data.classId)) &&
+             data.className is string && data.className.size() >= 1 && data.className.size() <= 50 &&
+             data.guardianName is string && data.guardianName.size() <= 80 &&
+             data.guardianPhone is string && data.guardianPhone.size() <= 30 &&
+             data.balance is int && data.balance >= 0 && data.balance <= 10000000000 &&
+             data.totalDeposited is int && data.totalDeposited >= 0 && data.totalDeposited <= 10000000000 &&
+             data.totalWithdrawn is int && data.totalWithdrawn >= 0 && data.totalWithdrawn <= 10000000000 &&
+             data.targetAmount is int && data.targetAmount >= 0 && data.targetAmount <= 10000000000 &&
+             data.status in ['AKTIF', 'NONAKTIF'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTransaction(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             isValidId(data.studentId) &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 80 &&
+             data.studentNis is string && data.studentNis.size() <= 30 &&
+             data.className is string && data.className.size() >= 1 && data.className.size() <= 50 &&
+             data.type in ['SETOR', 'TARIK'] &&
+             data.amount is int && data.amount > 0 && data.amount <= 1000000000 &&
+             data.balanceAfter is int && data.balanceAfter >= 0 && data.balanceAfter <= 10000000000 &&
+             data.paymentMethod in ['TUNAI', 'TRANSFER', 'QRIS'] &&
+             data.note is string && data.note.size() <= 200 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'schoolName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'schoolName', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'schoolName', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /classes/{classId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(classId);
+        allow create: if isOwner(userId) &&
+                         isValidId(classId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'homeroomTeacher', 'description', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'homeroomTeacher', 'description', 'createdAt', 'updatedAt']) &&
+                         isValidSchoolClass(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(classId) &&
+                         isValidSchoolClass(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'homeroomTeacher', 'description', 'updatedAt']);
+      }
+
+      match /students/{studentId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(studentId);
+        allow create: if isOwner(userId) &&
+                         isValidId(studentId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'nis', 'fullName', 'classId', 'className',
+                           'guardianName', 'guardianPhone', 'balance', 'totalDeposited',
+                           'totalWithdrawn', 'targetAmount', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'nis', 'fullName', 'classId', 'className',
+                           'guardianName', 'guardianPhone', 'balance', 'totalDeposited',
+                           'totalWithdrawn', 'targetAmount', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidStudent(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(studentId) &&
+                         isValidStudent(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'nis', 'fullName', 'classId', 'className',
+                           'guardianName', 'guardianPhone', 'balance', 'totalDeposited',
+                           'totalWithdrawn', 'targetAmount', 'status', 'updatedAt'
+                         ]);
+      }
+
+      match /transactions/{transactionId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(transactionId);
+        allow create: if isOwner(userId) &&
+                         isValidId(transactionId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'studentId', 'studentName', 'studentNis', 'className',
+                           'type', 'amount', 'balanceAfter', 'paymentMethod', 'note',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'studentId', 'studentName', 'studentNis', 'className',
+                           'type', 'amount', 'balanceAfter', 'paymentMethod', 'note',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTransaction(incoming(), userId) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/students/$(incoming().studentId));
+        allow update: if isOwner(userId) &&
+                         isValidId(transactionId) &&
+                         isValidTransaction(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().studentId == existing().studentId &&
+                         incoming().type == existing().type &&
+                         incoming().amount == existing().amount &&
+                         incoming().balanceAfter == existing().balanceAfter &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['note', 'paymentMethod', 'updatedAt']);
+      }
+    }
+  }
+}

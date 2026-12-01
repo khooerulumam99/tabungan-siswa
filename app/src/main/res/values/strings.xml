@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Tabungan Siswa</string>
+    <string name="auth_badge">MANAJEMEN TABUNGAN SEKOLAH</string>
+    <string name="auth_title">Tabungan Siswa</string>
+    <string name="auth_subtitle">Cukup masukkan nama Anda untuk mulai mencatat setoran, memantau target menabung, dan mengelola laporan keuangan kelas.</string>
+    <string name="auth_sign_in_name">Masuk Sekarang</string>
+    <string name="auth_signing_in">Membuka buku tabungan...</string>
+    <string name="auth_checking_session">Memeriksa sesi masuk...</string>
+    <string name="auth_security_note">Tanpa akun Google • Data tersimpan aman di perangkat Anda</string>
+    <string name="student_search_placeholder">Cari nama atau ID/NIS siswa...</string>
+    <string name="student_search_cd">Cari siswa</string>
+    <string name="student_search_clear_cd">Hapus pencarian</string>
+</resources>

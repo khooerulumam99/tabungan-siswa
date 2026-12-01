@@ -1,0 +1,100 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil petugas/bendahara sekolah dan pengaturan nama sekolah.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID pemilik akun" },
+        "displayName": { "type": "string", "description": "Nama petugas atau guru pengelola" },
+        "email": { "type": "string", "description": "Alamat email Google petugas" },
+        "schoolName": { "type": "string", "description": "Nama sekolah atau lembaga" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Diisi dengan FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Diisi dengan FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "schoolName", "createdAt", "updatedAt"]
+    },
+    "SchoolClass": {
+      "title": "SchoolClass",
+      "description": "Data kelas untuk mengelompokkan siswa penabung.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID pemilik data" },
+        "name": { "type": "string", "description": "Nama kelas, misalnya Kelas 6A" },
+        "homeroomTeacher": { "type": "string", "description": "Nama wali kelas" },
+        "description": { "type": "string", "description": "Catatan atau tahun ajaran kelas" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Diisi dengan FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Diisi dengan FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "name", "homeroomTeacher", "description", "createdAt", "updatedAt"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Data siswa pemilik buku tabungan dan saldo terkini.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID pemilik data" },
+        "nis": { "type": "string", "description": "Nomor Induk Siswa" },
+        "fullName": { "type": "string", "description": "Nama lengkap siswa" },
+        "classId": { "type": "string", "description": "ID dokumen kelas terkait (opsional/kosong jika belum dipilih)" },
+        "className": { "type": "string", "description": "Nama kelas siswa" },
+        "guardianName": { "type": "string", "description": "Nama orang tua atau wali" },
+        "guardianPhone": { "type": "string", "description": "Nomor telepon/WhatsApp wali" },
+        "balance": { "type": "integer", "description": "Saldo tabungan saat ini dalam Rupiah" },
+        "totalDeposited": { "type": "integer", "description": "Total akumulasi setoran dalam Rupiah" },
+        "totalWithdrawn": { "type": "integer", "description": "Total akumulasi penarikan dalam Rupiah" },
+        "targetAmount": { "type": "integer", "description": "Target tabungan siswa dalam Rupiah" },
+        "status": { "type": "string", "enum": ["AKTIF", "NONAKTIF"], "description": "Status keaktifan tabungan siswa" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Diisi dengan FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Diisi dengan FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "userId", "nis", "fullName", "classId", "className",
+        "guardianName", "guardianPhone", "balance", "totalDeposited",
+        "totalWithdrawn", "targetAmount", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "SavingsTransaction": {
+      "title": "SavingsTransaction",
+      "description": "Catatan transaksi setoran atau penarikan tabungan siswa.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID pemilik data" },
+        "studentId": { "type": "string", "description": "ID dokumen siswa terkait" },
+        "studentName": { "type": "string", "description": "Snapshot nama siswa saat transaksi" },
+        "studentNis": { "type": "string", "description": "Snapshot NIS siswa saat transaksi" },
+        "className": { "type": "string", "description": "Snapshot kelas siswa saat transaksi" },
+        "type": { "type": "string", "enum": ["SETOR", "TARIK"], "description": "Jenis transaksi tabungan" },
+        "amount": { "type": "integer", "description": "Nominal transaksi dalam Rupiah" },
+        "balanceAfter": { "type": "integer", "description": "Saldo siswa setelah transaksi" },
+        "paymentMethod": { "type": "string", "enum": ["TUNAI", "TRANSFER", "QRIS"], "description": "Metode pembayaran" },
+        "note": { "type": "string", "description": "Keterangan atau catatan transaksi" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Diisi dengan FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Diisi dengan FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "userId", "studentId", "studentName", "studentNis", "className",
+        "type", "amount", "balanceAfter", "paymentMethod", "note",
+        "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil pengguna dan nama sekolah milik petugas yang login."
+    },
+    "/users/{userId}/classes/{classId}": {
+      "schema": { "$ref": "#/entities/SchoolClass" },
+      "description": "Daftar kelas yang dikelola oleh pengguna."
+    },
+    "/users/{userId}/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Daftar siswa beserta saldo tabungan milik pengguna."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/SavingsTransaction" },
+      "description": "Buku besar transaksi setoran dan penarikan tabungan siswa."
+    }
+  }
+}
