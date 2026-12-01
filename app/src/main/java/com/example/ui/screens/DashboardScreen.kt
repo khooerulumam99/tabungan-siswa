@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.SavingsTransaction
 import com.example.data.model.Student
+import com.example.ui.components.AiAdvisorBannerCard
 import com.example.ui.components.EmptyStudentsState
 import com.example.ui.components.HeroBalanceCard
 import com.example.ui.components.QuickActionRow
@@ -64,6 +65,7 @@ fun DashboardScreen(
     onAddStudentClick: () -> Unit,
     onManageClassesClick: () -> Unit,
     onOpenSettingsClick: () -> Unit,
+    onOpenAiAssistantClick: () -> Unit,
     onViewAllStudents: () -> Unit,
     onViewAllTransactions: () -> Unit,
     onStudentClick: (Student) -> Unit,
@@ -141,6 +143,17 @@ fun DashboardScreen(
                     onWithdrawClick = onWithdrawClick,
                     onAddStudentClick = onAddStudentClick,
                     onManageClassesClick = onManageClassesClick
+                )
+            }
+
+            // Gemini AI Assistant Banner
+            item {
+                AiAdvisorBannerCard(
+                    title = "Asisten Tabungan AI",
+                    subtitle = "Analisis tren tabungan kelas, strategi target & draf pesan wali",
+                    buttonLabel = "Tanya AI",
+                    onClick = onOpenAiAssistantClick,
+                    testTag = "dashboard_ai_assistant_button"
                 )
             }
 

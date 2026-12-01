@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.Student
+import com.example.ui.components.AiAdvisorBannerCard
 import com.example.ui.components.StudentAvatarBadge
 import com.example.ui.components.WeeklyCashflowChart
 import com.example.ui.theme.AmberGold
@@ -58,6 +59,7 @@ fun ReportsScreen(
     onExportCsvClick: () -> Unit,
     onShareSummaryClick: () -> Unit,
     onOpenSettingsClick: () -> Unit,
+    onOpenAiAssistantClick: () -> Unit,
     onStudentClick: (Student) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -137,6 +139,17 @@ fun ReportsScreen(
                         Text("Bagikan Rekap")
                     }
                 }
+            }
+
+            // AI Insights Banner
+            item {
+                AiAdvisorBannerCard(
+                    title = "Ringkasan & Rekomendasi Gemini AI",
+                    subtitle = "Buat analisis arus kas mingguan atau pengumuman grup orang tua otomatis",
+                    buttonLabel = "Analisis AI",
+                    onClick = onOpenAiAssistantClick,
+                    testTag = "reports_ai_assistant_button"
+                )
             }
 
             // 7-day Cashflow Chart

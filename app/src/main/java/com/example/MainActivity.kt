@@ -63,6 +63,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.ai.AiTargetContext
+import com.example.ai.configureAppCheck
 import com.example.auth.LocalSessionManager
 import com.example.auth.LocalUserSession
 import com.example.auth.NameAuthScreen
@@ -72,6 +74,7 @@ import com.example.data.model.SavingsTransaction
 import com.example.data.model.Student
 import com.example.data.model.TransactionType
 import com.example.data.repository.SavingsRepository
+import com.example.ui.components.AiAssistantSheet
 import com.example.ui.components.ErrorStateView
 import com.example.ui.components.LoadingStateView
 import com.example.ui.components.ManageClassesDialog
@@ -86,6 +89,7 @@ import com.example.ui.screens.StudentDetailScreen
 import com.example.ui.screens.StudentsScreen
 import com.example.ui.screens.TransactionsScreen
 import com.example.ui.theme.TabunganSiswaTheme
+import com.example.ui.viewmodel.AiAssistantViewModel
 import com.example.ui.viewmodel.DashboardOverview
 import com.example.ui.viewmodel.SavingsViewModel
 import com.example.ui.viewmodel.UiEvent
@@ -124,6 +128,7 @@ private val mainTabs = listOf(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        configureAppCheck(this, intent)
         enableEdgeToEdge()
         setContent {
             TabunganSiswaTheme {
@@ -200,6 +205,9 @@ private fun AuthenticatedTabunganApp(
         }
     )
 
+    val aiViewModel: AiAssistantViewModel = viewModel()
+    val aiUiState by aiViewModel.uiState.collectAsStateWithLifecycle()
+
     val overviewState by viewModel.overviewState.collectAsStateWithLifecycle()
     val filteredStudents by viewModel.filteredStudents.collectAsStateWithLifecycle()
     val filteredTransactions by viewModel.filteredTransactions.collectAsStateWithLifecycle()
@@ -228,6 +236,7 @@ private fun AuthenticatedTabunganApp(
     var showSettingsDialog by remember { mutableStateOf(false) }
     var transactionsModalStudentId by remember { mutableStateOf<String?>(null) }
     var receiptTransaction by remember { mutableStateOf<SavingsTransaction?>(null) }
+    var aiTargetContext by remember { mutableStateOf<AiTargetContext?>(null) }
 
     // CSV Export Launcher (zero storage permission)
     var pendingCsvContent by remember { mutableStateOf<String?>(null) }
@@ -410,6 +419,10 @@ private fun AuthenticatedTabunganApp(
                                     },
                                     onManageClassesClick = { showClassesDialog = true },
                                     onOpenSettingsClick = { showSettingsDialog = true },
+                                    onOpenAiAssistantClick = {
+                                        aiViewModel.reset()
+                                        aiTargetContext = AiTargetContext.SchoolOverview(overview)
+                                    },
                                     onViewAllStudents = {
                                         navController.navigate(Routes.STUDENTS) {
                                             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
@@ -492,6 +505,10 @@ private fun AuthenticatedTabunganApp(
                                         shareText("Rekap Tabungan Siswa", recap)
                                     },
                                     onOpenSettingsClick = { showSettingsDialog = true },
+                                    onOpenAiAssistantClick = {
+                                        aiViewModel.reset()
+                                        aiTargetContext = AiTargetContext.SchoolOverview(overview)
+                                    },
                                     onStudentClick = { st ->
                                         navController.navigate(Routes.studentDetail(st.id))
                                     }
@@ -522,6 +539,14 @@ private fun AuthenticatedTabunganApp(
                                         viewModel.deleteStudent(st.id) {
                                             navController.popBackStack()
                                         }
+                                    },
+                                    onOpenAiAssistantClick = { st ->
+                                        aiViewModel.reset()
+                                        aiTargetContext = AiTargetContext.StudentFocus(
+                                            student = st,
+                                            transactions = studentTxs,
+                                            schoolName = overview.profile?.schoolName.orEmpty()
+                                        )
                                     },
                                     onTransactionClick = { tx -> receiptTransaction = tx }
                                 )
@@ -640,6 +665,31 @@ private fun AuthenticatedTabunganApp(
                                     viewModel.reverseAndDeleteTransaction(tx) {
                                         receiptTransaction = null
                                     }
+                                }
+                            )
+                        }
+
+                        aiTargetContext?.let { target ->
+                            AiAssistantSheet(
+                                targetContext = target,
+                                uiState = aiUiState,
+                                onAskPrompt = { instruction, label ->
+                                    aiViewModel.askAi(
+                                        targetContext = target,
+                                        instruction = instruction,
+                                        promptLabel = label
+                                    )
+                                },
+                                onRetry = { aiViewModel.retryLast() },
+                                onShareResult = { title, text -> shareText(title, text) },
+                                onCopiedNotice = {
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar("Hasil analisis AI disalin ke papan klip")
+                                    }
+                                },
+                                onDismiss = {
+                                    aiViewModel.reset()
+                                    aiTargetContext = null
                                 }
                             )
                         }

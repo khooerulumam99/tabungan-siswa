@@ -1,11 +1,16 @@
 package com.example
 
+import com.example.ai.AiTargetContext
+import com.example.ai.SavingsAiPromptBuilder
 import com.example.auth.buildUserIdFromName
 import com.example.data.model.PaymentMethod
 import com.example.data.model.SavingsTransaction
 import com.example.data.model.Student
 import com.example.data.model.StudentStatus
 import com.example.data.model.TransactionType
+import com.example.data.model.UserProfile
+import com.example.ui.viewmodel.ClassSummary
+import com.example.ui.viewmodel.DashboardOverview
 import com.example.ui.viewmodel.filterAndSortStudentTransactions
 import com.example.ui.viewmodel.filterStudents
 import com.example.util.buildRecapSummaryText
@@ -171,5 +176,56 @@ class ExampleUnitTest {
         assertEquals("user_ibu_sari", buildUserIdFromName("  Ibu Sari  "))
         assertEquals("user_pak_budi_6a", buildUserIdFromName("Pak Budi (6A)"))
         assertEquals("user_petugas", buildUserIdFromName("   ---   "))
+    }
+
+    @Test
+    fun savingsAiPromptBuilder_formats_school_and_student_context() {
+        val student = Student(
+            id = "stu_1",
+            nis = "2026001",
+            fullName = "Ahmad Fauzan",
+            className = "Kelas 6A",
+            guardianName = "Bpk. Hendra",
+            balance = 75000L,
+            totalDeposited = 100000L,
+            totalWithdrawn = 25000L,
+            targetAmount = 150000L
+        )
+        val tx = SavingsTransaction(
+            id = "tx_1",
+            studentId = "stu_1",
+            studentName = "Ahmad Fauzan",
+            type = TransactionType.SETOR.raw,
+            amount = 25000L,
+            balanceAfter = 75000L,
+            note = "Uang saku"
+        )
+        val overview = DashboardOverview(
+            profile = UserProfile(displayName = "Ibu Sari", schoolName = "SDN Nusantara"),
+            classes = emptyList(),
+            students = listOf(student),
+            transactions = listOf(tx),
+            totalBalance = 75000L,
+            totalDeposited = 100000L,
+            totalWithdrawn = 25000L,
+            activeStudentsCount = 1,
+            classSummaries = listOf(ClassSummary("Kelas 6A", 1, 75000L)),
+            weeklyCashflow = emptyList(),
+            topSavers = listOf(student)
+        )
+
+        val schoolCtx = AiTargetContext.SchoolOverview(overview)
+        assertEquals(3, SavingsAiPromptBuilder.quickPromptsFor(schoolCtx).size)
+        val schoolPrompt = SavingsAiPromptBuilder.buildPrompt(schoolCtx, "Ringkas kondisi tabungan")
+        assertTrue(schoolPrompt.contains("SDN Nusantara"))
+        assertTrue(schoolPrompt.contains("Kelas 6A"))
+        assertTrue(schoolPrompt.contains("Ringkas kondisi tabungan"))
+
+        val studentCtx = AiTargetContext.StudentFocus(student, listOf(tx), "SDN Nusantara")
+        assertEquals(3, SavingsAiPromptBuilder.quickPromptsFor(studentCtx).size)
+        val studentPrompt = SavingsAiPromptBuilder.buildPrompt(studentCtx, "Buat pesan wali")
+        assertTrue(studentPrompt.contains("Ahmad Fauzan"))
+        assertTrue(studentPrompt.contains("Bpk. Hendra"))
+        assertTrue(studentPrompt.contains("50%"))
     }
 }

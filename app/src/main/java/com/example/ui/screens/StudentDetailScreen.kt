@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.model.SavingsTransaction
 import com.example.data.model.Student
 import com.example.data.model.TransactionType
+import com.example.ui.components.AiAdvisorBannerCard
 import com.example.ui.components.StudentAvatarBadge
 import com.example.ui.components.TransactionRowCard
 import com.example.ui.theme.AmberGold
@@ -84,6 +85,7 @@ fun StudentDetailScreen(
     onWithdrawClick: (Student) -> Unit,
     onEditClick: (Student) -> Unit,
     onDeleteStudent: (Student) -> Unit,
+    onOpenAiAssistantClick: (Student) -> Unit,
     onTransactionClick: (SavingsTransaction) -> Unit
 ) {
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -329,6 +331,17 @@ fun StudentDetailScreen(
                             )
                         }
                     }
+                }
+
+                // Gemini AI Student Assistant
+                item {
+                    AiAdvisorBannerCard(
+                        title = "Evaluasi & Pesan Wali AI",
+                        subtitle = "Susun rencana menabung atau draf pesan untuk ${student.guardianName.ifBlank { "orang tua siswa" }}",
+                        buttonLabel = "Buka AI",
+                        onClick = { onOpenAiAssistantClick(student) },
+                        testTag = "student_detail_ai_button"
+                    )
                 }
 
                 // Target Progress Card

@@ -10,4 +10,10 @@
     <string name="student_search_placeholder">Cari nama atau ID/NIS siswa...</string>
     <string name="student_search_cd">Cari siswa</string>
     <string name="student_search_clear_cd">Hapus pencarian</string>
+    <string name="ai_assistant_title">Asisten Tabungan AI</string>
+    <string name="ai_assistant_subtitle">Analisis otomatis, saran menabung &amp; draf pesan wali</string>
+    <string name="ai_input_placeholder">Tanya saran atau analisis tabungan...</string>
+    <string name="ai_send_cd">Kirim pertanyaan ke AI</string>
+    <string name="ai_copy_cd">Salin hasil analisis AI</string>
+    <string name="ai_share_cd">Bagikan hasil analisis AI</string>
 </resources>
